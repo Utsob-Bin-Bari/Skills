@@ -10,7 +10,7 @@
 | E2E | Maestro | CLI install only — no npm package |
 
 ```bash
-yarn expo install jest-expo @testing-library/react-native @testing-library/jest-native msw
+bunx expo install jest-expo @testing-library/react-native @testing-library/jest-native msw
 ```
 
 ---
@@ -290,7 +290,7 @@ appId: com.company.appname
 ## Sentry — Full Setup
 
 ```bash
-yarn expo install @sentry/react-native
+bunx expo install @sentry/react-native
 npx sentry-wizard -i reactNative  # configures native files automatically
 ```
 

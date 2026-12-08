@@ -6,12 +6,12 @@
 # 1. Create project with bare TypeScript template
 npx create-expo-app@latest AppName --template expo-template-bare-typescript
 
-# 2. Switch to yarn
+# 2. Switch to bun
 rm package-lock.json
-yarn
+bun install
 
 # 3. Install always-on packages (single command)
-yarn add \
+bun add \
   react-native-screens react-native-gesture-handler \
   react-native-safe-area-context react-native-flash-message \
   react-native-device-info react-native-reanimated \
@@ -34,8 +34,8 @@ yarn add \
 # e.g. if react is "19.2.0", set react-dom to "19.2.0" — Metro bundles fail if they differ
 
 # 4. Install icon library (one of):
-yarn add@expo/vector-icons           # decentralized
-yarn add@hugeicons/react-native @hugeicons/core-free-icons react-native-svg  # HugeIcons
+bun add @expo/vector-icons           # decentralized
+bun add @hugeicons/react-native @hugeicons/core-free-icons react-native-svg  # HugeIcons
 
 # 5. Init EAS
 eas init
@@ -265,7 +265,7 @@ Enabled via `expo-build-properties` in app.json (see above). Key points:
 Triggers native store update flows — Google Play In-App Updates on Android, App Store version prompt on iOS.
 
 ```bash
-yarn addexpo-in-app-updates
+bun add expo-in-app-updates
 ```
 
 ```ts
@@ -455,9 +455,9 @@ jobs:
 Initial setup:
 - [ ] PROJECT_IDEA.md created (project concept, target users, core features)
 - [ ] Created with: npx create-expo-app@latest AppName --template expo-template-bare-typescript
-- [ ] package-lock.json deleted, yarn run to switch to yarn
+- [ ] package-lock.json deleted, ran bun install to switch to bun
 - [ ] package.json scripts block replaced with standard scripts (start, android, ios, type-check, etc.)
-- [ ] All always-install packages added via yarn add
+- [ ] All always-install packages added via bun add
 - [ ] Icon library chosen and installed
 - [ ] Folder structure chosen (Layered/Default/Modular) and scaffolded
 - [ ] tsconfig.json with strict:true and path aliases (@/*)

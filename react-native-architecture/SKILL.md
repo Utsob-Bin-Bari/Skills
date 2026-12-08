@@ -1,6 +1,6 @@
 ---
 name: react-native-architecture
-description: Production-grade React Native / Expo architecture. Covers project bootstrapping, package selection, folder structures (Layered/Default/Modular), state management, API layer, navigation, TypeScript patterns, offline support, and testing. Always asks about project idea, icon library, and folder structure before starting. Uses yarn, blank-typescript template, and keeps all screen content in lib/ — app/ is navigation only.
+description: Production-grade React Native / Expo architecture. Covers project bootstrapping, package selection, folder structures (Layered/Default/Modular), state management, API layer, navigation, TypeScript patterns, offline support, and testing. Always asks about project idea, monorepo setup, icon library, and folder structure before starting. Uses bun, blank-typescript template, and keeps all screen content in lib/ — app/ is navigation only.
 metadata:
   author: Utsob
   version: 3.1.0
@@ -24,12 +24,80 @@ metadata:
 
 ---
 
+### Q0.5: Monorepo
+> "Is this a monorepo, or a standalone React Native project?"
+
+**If standalone:** proceed normally — all files, packages, and config live in the project root.
+
+**If monorepo:**
+- The React Native / Expo app lives inside a `mobile/` (or `native/`) subfolder. Ask the user what the subfolder is named.
+- **Never create or modify any files outside that subfolder.**
+- Use bun workspaces to hoist all packages to the **root** `node_modules` so `mobile/` can resolve them from there.
+- Provide the root-level config files the user must add themselves (workspace `package.json`, root `bunfig.toml`) — output them as code blocks for the user to paste; do not write them outside the mobile folder.
+
+**Monorepo workspace setup (output as code blocks for the user to add at root):**
+
+```json
+// root package.json — user adds this at repo root
+{
+  "private": true,
+  "workspaces": ["mobile"],
+  "scripts": {
+    "mobile": "bun run --cwd mobile"
+  }
+}
+```
+
+```toml
+# root bunfig.toml — user adds this at repo root
+[install]
+# Hoist all packages from workspace members to root node_modules
+hoist = true
+```
+
+```js
+// mobile/metro.config.js — extend to watch root node_modules
+const { getDefaultConfig } = require('expo/metro-config');
+const path = require('path');
+
+const projectRoot = __dirname;
+const monorepoRoot = path.resolve(projectRoot, '..');
+
+const config = getDefaultConfig(projectRoot);
+
+// Watch root node_modules so Metro can resolve hoisted packages
+config.watchFolders = [monorepoRoot];
+config.resolver.nodeModulesPaths = [
+  path.resolve(projectRoot, 'node_modules'),
+  path.resolve(monorepoRoot, 'node_modules'),
+];
+
+// SVG transformer
+config.transformer.babelTransformerPath = require.resolve('react-native-svg-transformer');
+config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg');
+config.resolver.sourceExts = [...config.resolver.sourceExts, 'svg'];
+
+// Defer module loading for faster cold starts
+config.transformer.inlineRequires = true;
+
+module.exports = config;
+```
+
+**How install works in monorepo mode:**
+- `bun install` at repo root → installs everything (root + all workspaces) into root `node_modules`
+- `cd mobile && bun install` → bun detects the workspace root, installs into root `node_modules`
+- `mobile/` resolves packages from root `node_modules` automatically
+
+**Everything else (Q1 onwards, bootstrapping, folder structure, code) applies only inside the `mobile/` folder.**
+
+---
+
 ### Q1: Icon Library
 > "Are icons centralized from a specific library, or decentralized?"
 
 **If HugeIcons:**
 ```bash
-yarn add @hugeicons/core-free-icons @hugeicons/react-native react-native-svg
+bun add @hugeicons/core-free-icons @hugeicons/react-native react-native-svg
 ```
 ```tsx
 import { HugeiconsIcon } from '@hugeicons/react-native';
@@ -42,7 +110,7 @@ import { Home01Icon } from '@hugeicons/core-free-icons';
 
 **If decentralized (mixed/general):**
 ```bash
-yarn add @expo/vector-icons
+bun add @expo/vector-icons
 ```
 ```tsx
 import { Ionicons } from '@expo/vector-icons';
@@ -58,6 +126,22 @@ Once the user answers, create that structure immediately and maintain it consist
 
 ---
 
+### Q3: Custom Fonts
+> "Do you want to use custom fonts in this project?"
+
+- **If yes:** Tell the user:
+  > "Great! Please add your font files to `assets/fonts/`. Each file **must be named using its PostScript name** (e.g. `DMSans-Bold.ttf`, not `DM Sans Bold.ttf`).
+  > To find the PostScript name on macOS: open **Font Book** → select the font → click `ⓘ` → look for the **PostScript name** field.
+  > Once all font files are in place, let me know and I'll set everything up."
+
+  Then wait for the user to confirm fonts are added, then proceed with the full **Font Architecture** steps (Steps 1–5 in the Font Architecture section below).
+
+- **If no:** Skip the Font Architecture section entirely. Do not create `fonts.constants.ts`, do not register any expo-font plugin in `app.json`, and do not reference `Fonts.*` anywhere.
+
+**Never skip this question.** Font setup is opt-in — do not add any font configuration unless the user explicitly says yes here.
+
+---
+
 ## Project Bootstrapping
 
 ### Rule 1 — Always Expo over bare React Native
@@ -68,9 +152,9 @@ New projects must use Expo for CI/CD pipeline compatibility, native in-app updat
 # 1. Create the project with blank TypeScript template
 npx create-expo-app@latest AppName --template blank-typescript
 
-# 2. Switch to yarn (delete npm lockfile, install with yarn)
+# 2. Switch to bun (delete npm lockfile, install with bun)
 rm package-lock.json
-yarn
+bun install
 ```
 
 > **Why blank TypeScript?** The `blank-typescript` template gives a clean slate with TypeScript pre-configured and no opinionated navigation boilerplate. All routing and navigation structure is added intentionally per the architecture pattern.
@@ -78,7 +162,7 @@ yarn
 ### Rule 3 — Always install these packages first
 ```bash
 # Core / Always Install
-yarn add \
+bun add \
   expo-secure-store \
   react-native-screens \
   react-native-gesture-handler \
@@ -113,7 +197,7 @@ yarn add \
   expo-status-bar
 
 # Dev dependencies
-yarn add --dev \
+bun add --dev \
   react-native-svg-transformer
 ```
 
@@ -169,7 +253,7 @@ Replace the default scripts block with these. Use the actual project name for an
 ### Rule 5 — Run lint after every feature
 After completing each feature (new screen, component, hook, API integration, etc.), always run:
 ```bash
-yarn lint
+bun run lint
 ```
 Fix all lint errors before moving on. Do not skip or defer lint fixes.
 
@@ -1817,11 +1901,13 @@ export default function RootLayout() {
 
 ## Font Architecture
 
+> **Only follow this section if the user answered "yes" to Q3 (custom fonts).** If they said no, skip this entire section.
+
 Fonts are embedded at **build time** — not loaded at runtime. This means zero font-flash, no `Font.loadAsync`, and no splash-screen delay waiting for fonts.
 
 ### Step 1 — Install expo-font
 ```bash
-yarn expo install expo-font
+bunx expo install expo-font
 ```
 
 ### Step 2 — Name font files by PostScript name
@@ -2273,7 +2359,7 @@ const styles = StyleSheet.create({
 ## Observability / Crash Reporting
 
 ```bash
-yarn expo install @sentry/react-native
+bunx expo install @sentry/react-native
 ```
 
 ```ts
@@ -2523,9 +2609,10 @@ Before starting:
 - [ ] Asked about icon library (HugeIcons / specific / decentralized)
 - [ ] Asked about folder structure (Layered / Default / Modular)
 - [ ] Created project with: npx create-expo-app@latest AppName --template bare
-- [ ] Deleted package-lock.json and ran yarn to switch to yarn
+- [ ] Asked if monorepo — if yes, provided root workspace config code blocks to user
+- [ ] Deleted package-lock.json and ran bun install
 - [ ] package.json scripts block set (start, android, ios, type-check, open-xcode, etc.)
-- [ ] Installed all "Always Install" packages via yarn expo install
+- [ ] Installed all "Always Install" packages via bun add
 
 Structure:
 - [ ] Folder structure matches chosen pattern and is maintained consistently
