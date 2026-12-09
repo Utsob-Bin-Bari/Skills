@@ -28,3 +28,4 @@ Skills I use with Claude Code to build and ship React Native / Expo apps. Each f
 |---|---|
 | [jira-qa](jira-qa) | QA a Jira ticket on the iOS simulator: test plan, real taps, fix, retest |
 | [ticket-batch](ticket-batch) | Run a batch of Jira tickets with parallel agents, one commit per ticket |
+| [profile-check-enhancement](profile-check-enhancement) | Audit, score and fix a developer's CV, LinkedIn, GitHub and portfolio; tailor the CV to a job post; guided LinkedIn edits |
